@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Chat Realtime Đơn Giản</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font: 13px Helvetica, Arial;
+      }
+      form {
+        background: #000;
+        padding: 3px;
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+      }
+      form input {
+        border: 0;
+        padding: 10px;
+        width: 90%;
+        margin-right: 0.5%;
+      }
+      form button {
+        width: 9%;
+        background: rgb(130, 224, 255);
+        border: none;
+        padding: 10px;
+      }
+      #messages {
+        list-style-type: none;
+        margin: 0;
+        padding: 0;
+      }
+      #messages li {
+        padding: 5px 10px;
+      }
+      #messages li:nth-child(odd) {
+        background: #eee;
+      }
+    </style>
+  </head>
+  <body>
+    <ul id="messages"></ul>
+    <form action="">
+      <input id="m" autocomplete="off" placeholder="Gõ tin nhắn..." /><button>
+        Gửi
+      </button>
+    </form>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      // **********************************
+      // 1. HỎI TÊN NGƯỜI DÙNG
+      // **********************************
+      let username = prompt("Vui lòng nhập tên của bạn:");
+      // Đảm bảo tên không bị trống
+      if (!username || username.trim() === "") {
+        username = "Khách Vô Danh";
+      }
+      // Khởi tạo kết nối tới server (mặc định là server đang phục vụ trang này)
+      var socket = io();
+
+      var form = document.querySelector("form");
+      var input = document.getElementById("m");
+      var messages = document.getElementById("messages");
+      // **********************************
+      // 2. GỬI TIN NHẮN KÈM TÊN
+      // **********************************
+      // Xử lý sự kiện khi nhấn nút Gửi
+      form.addEventListener("submit", function (e) {
+        e.preventDefault(); // Ngăn chặn form gửi đi theo cách truyền thống
+        const msgText = input.value;
+        if (msgText) {
+          // Gửi một object lên server chứa message và username
+          socket.emit("chat message", {
+            msg: msgText,
+            user: username,
+          });
+          input.value = "";
+        }
+      });
+      // **********************************
+      // 3. NHẬN VÀ HIỂN THỊ ĐẦY ĐỦ THÔNG TIN
+      // **********************************
+      // Lắng nghe sự kiện 'chat message' từ server
+      socket.on("chat message", function (data) {
+        // 'data' giờ là Object: { message, username, time }
+        var item = document.createElement("li");
+        // Định dạng hiển thị: [HH:MM:SS] Tên_Người_Dùng: Nội_dung_tin_nhắn
+        item.innerHTML = `
+            <span style="color: gray; margin-right: 5px;">[${data.time}]</span> 
+            <strong style="color: #007bff;">${data.username}</strong>: ${data.message}
+        `;
+        messages.appendChild(item); // Thêm tin nhắn vào danh sách
+        window.scrollTo(0, document.body.scrollHeight); // Cuộn xuống cuối
+      });
+    </script>
+  </body>
+</html>
